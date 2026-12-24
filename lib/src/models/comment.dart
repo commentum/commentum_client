@@ -2,6 +2,7 @@ enum CommentStatus { active, hidden, removed, deleted }
 
 class Comment {
   final String id;
+  final String? userId;
   final String content;
   final int score;
   final CommentStatus status;
@@ -22,6 +23,7 @@ class Comment {
 
   Comment({
     required this.id,
+    this.userId,
     required this.content,
     required this.score,
     required this.status,
@@ -46,6 +48,7 @@ class Comment {
 
     return Comment(
       id: json['id']?.toString() ?? '',
+      userId: json['user_id']?.toString(),
       content: json['content'] ?? '',
       score: json['score'] ?? 0,
       status: CommentStatus.values.where((e) => e.name == json['status']).firstOrNull ?? CommentStatus.active,
@@ -68,6 +71,7 @@ class Comment {
 
   Comment copyWith({
     String? id,
+    String? userId,
     String? content,
     int? score,
     CommentStatus? status,
@@ -79,6 +83,7 @@ class Comment {
     bool? hasMoreReplies,
     int? repliesCount,
     int? userVote,
+    bool clearUserVote = false,
     String? rootId,
     String? parentId,
     String? mediaId,
@@ -88,6 +93,7 @@ class Comment {
   }) {
     return Comment(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       content: content ?? this.content,
       score: score ?? this.score,
       status: status ?? this.status,
@@ -98,7 +104,7 @@ class Comment {
       replies: replies ?? this.replies,
       hasMoreReplies: hasMoreReplies ?? this.hasMoreReplies,
       repliesCount: repliesCount ?? this.repliesCount,
-      userVote: userVote ?? this.userVote,
+      userVote: clearUserVote ? null : (userVote ?? this.userVote),
       rootId: rootId ?? this.rootId,
       parentId: parentId ?? this.parentId,
       mediaId: mediaId ?? this.mediaId,

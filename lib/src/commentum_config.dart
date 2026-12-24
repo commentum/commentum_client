@@ -41,12 +41,36 @@ extension CommentumProviderExt on CommentumProvider {
   }
 }
 
+enum CommentumSort {
+  top,
+  newest,
+  oldest,
+}
+
+extension CommentumSortExt on CommentumSort {
+  /// The query parameter value sent to the Commentum API backend.
+  String get apiValue {
+    switch (this) {
+      case CommentumSort.top:
+        return 'top';
+      case CommentumSort.newest:
+        return 'new';
+      case CommentumSort.oldest:
+        return 'old';
+    }
+  }
+}
+
 class CommentumConfig {
   /// Base URL of the backend Commentum API server.
   final String baseUrl;
 
   /// Identifier of the client app (e.g., 'web', 'android', 'ios', 'shonenx').
   final String? appClient;
+
+  /// Optional public OAuth client IDs per provider (e.g., Simkl `simkl-api-key`).
+  /// Consumers can provide their own client ID here instead of configuring it server-side.
+  final Map<CommentumProvider, String> providerClientIds;
 
   /// Timeout duration for connecting to the API server.
   final Duration connectTimeout;
@@ -72,6 +96,7 @@ class CommentumConfig {
   const CommentumConfig({
     required this.baseUrl,
     this.appClient,
+    this.providerClientIds = const {},
     this.connectTimeout = const Duration(seconds: 10),
     this.receiveTimeout = const Duration(seconds: 10),
     this.enableLogging = false,

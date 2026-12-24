@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../commentum_client.dart';
+import '../commentum_config.dart';
 import '../models/comment.dart';
 
 /// Utilities for immutable comment tree mutations (inserting replies, voting, deleting).
@@ -29,7 +30,11 @@ class CommentTreeUtils {
         final oldVote = c.userVote ?? 0;
         final finalVote = (oldVote == newVote) ? null : newVote;
         final scoreDiff = (finalVote ?? 0) - oldVote;
-        return c.copyWith(score: c.score + scoreDiff, userVote: finalVote);
+        return c.copyWith(
+          score: c.score + scoreDiff,
+          userVote: finalVote,
+          clearUserVote: finalVote == null,
+        );
       }
       if (c.replies.isNotEmpty) {
         return c.copyWith(
@@ -75,6 +80,7 @@ class CommentumDiscussionState {
     bool? isLoading,
     bool? isMoreLoading,
     String? nextCursor,
+    bool clearNextCursor = false,
     String? error,
     bool clearError = false,
   }) {
@@ -82,7 +88,7 @@ class CommentumDiscussionState {
       comments: comments ?? this.comments,
       isLoading: isLoading ?? this.isLoading,
       isMoreLoading: isMoreLoading ?? this.isMoreLoading,
-      nextCursor: nextCursor ?? this.nextCursor,
+      nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -118,19 +124,26 @@ class CommentumDiscussionController {
   }
 
   /// Loads the initial list of comments.
-  Future<void> loadInitial({int limit = 20, int? episodeNumber}) async {
+  Future<void> loadInitial({
+    int limit = 20,
+    int? episodeNumber,
+    CommentumSort? sort,
+  }) async {
     _updateState(_state.copyWith(isLoading: true, clearError: true));
     try {
       await client.init();
       final response = await client.listComments(
         mediaId: mediaId,
+        mediaProvider: mediaProvider,
         limit: limit,
         episodeNumber: episodeNumber,
+        sort: sort,
       );
       _updateState(_state.copyWith(
         comments: response.data,
         isLoading: false,
         nextCursor: response.nextCursor,
+        clearNextCursor: response.nextCursor == null,
       ));
     } catch (e) {
       _updateState(_state.copyWith(
@@ -141,21 +154,32 @@ class CommentumDiscussionController {
   }
 
   /// Paginates and appends more comments to the list.
-  Future<void> loadMore({int limit = 20, int? episodeNumber}) async {
+  Future<void> loadMore({
+    int limit = 20,
+    int? episodeNumber,
+    CommentumSort? sort,
+  }) async {
     if (_state.isLoading || _state.isMoreLoading || _state.nextCursor == null) return;
 
     _updateState(_state.copyWith(isMoreLoading: true, clearError: true));
     try {
       final response = await client.listComments(
         mediaId: mediaId,
+        mediaProvider: mediaProvider,
         limit: limit,
         cursor: _state.nextCursor,
         episodeNumber: episodeNumber,
+        sort: sort,
       );
+      final seen = _state.comments.map((c) => c.id).toSet();
       _updateState(_state.copyWith(
-        comments: [..._state.comments, ...response.data],
+        comments: [
+          ..._state.comments,
+          ...response.data.where((c) => seen.add(c.id)),
+        ],
         isMoreLoading: false,
         nextCursor: response.nextCursor,
+        clearNextCursor: response.nextCursor == null,
       ));
     } catch (e) {
       _updateState(_state.copyWith(

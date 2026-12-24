@@ -42,6 +42,10 @@ class CommentumHttpClient {
         'Accept': 'application/json',
       };
 
+      if (config.appClient != null && config.appClient!.trim().isNotEmpty) {
+        headers['x-commentum-client'] = config.appClient!.trim();
+      }
+
       if (useAuth && getAuthToken != null) {
         final token = getAuthToken!();
         if (token != null) {
