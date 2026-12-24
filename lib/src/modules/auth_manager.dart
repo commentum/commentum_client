@@ -15,6 +15,8 @@ class CommentumAuthManager {
   final Map<CommentumProvider, String> _providerTokenCache = {};
   CommentumProvider? _activeProvider;
 
+  final Map<CommentumProvider, String> providerClientIds;
+
   /// Optional callback to retrieve a fresh third-party access token if not cached locally.
   Future<String?> Function(CommentumProvider provider)? onProviderTokenRefreshRequired;
 
@@ -22,6 +24,7 @@ class CommentumAuthManager {
     required this.storage,
     required CommentumHttpClient network,
     required this.defaultProvider,
+    this.providerClientIds = const {},
     this.onProviderTokenRefreshRequired,
   }) : _network = network {
     _network.getAuthToken = () {
@@ -110,15 +113,30 @@ class CommentumAuthManager {
 
   /// Exchanges a third-party [providerAccessToken] for a Commentum JWT.
   /// Automatically caches the token and sets [provider] as active.
+  ///
+  /// * [clientId]: Optional public OAuth client ID (e.g., Simkl `simkl-api-key`).
+  ///   Falls back to `CommentumConfig.providerClientIds[provider]` when omitted.
   Future<void> login(
-      CommentumProvider provider, String providerAccessToken) async {
+    CommentumProvider provider,
+    String providerAccessToken, {
+    String? clientId,
+  }) async {
+    final resolvedClientId = clientId?.trim().isNotEmpty == true
+        ? clientId!.trim()
+        : providerClientIds[provider]?.trim();
+
+    final body = <String, dynamic>{
+      'provider': provider.apiValue,
+      'access_token': providerAccessToken,
+    };
+    if (resolvedClientId != null && resolvedClientId.isNotEmpty) {
+      body['client_id'] = resolvedClientId;
+    }
+
     final data = await _network.request(
       '/auth',
       method: 'POST',
-      body: {
-        'provider': provider.apiValue,
-        'access_token': providerAccessToken,
-      },
+      body: body,
       useAuth: false,
     );
 

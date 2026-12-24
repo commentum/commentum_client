@@ -45,6 +45,7 @@ class CommentumClient {
       storage: storage,
       network: _network,
       defaultProvider: preferredProvider,
+      providerClientIds: config.providerClientIds,
       onProviderTokenRefreshRequired: onProviderTokenRefreshRequired,
     );
     comments = CommentumCommentManager(
@@ -84,8 +85,14 @@ class CommentumClient {
   // ---------------------------------------------------------------------------
 
   /// Exchanges a third-party [providerAccessToken] for a Commentum JWT.
-  Future<void> login(CommentumProvider provider, String providerAccessToken) =>
-      auth.login(provider, providerAccessToken);
+  ///
+  /// * [clientId]: Optional public OAuth client ID (e.g., Simkl `simkl-api-key`).
+  Future<void> login(
+    CommentumProvider provider,
+    String providerAccessToken, {
+    String? clientId,
+  }) =>
+      auth.login(provider, providerAccessToken, clientId: clientId);
 
   /// Logs out the specified [provider] (or the active one).
   Future<void> logout([CommentumProvider? provider]) => auth.logout(provider);
@@ -125,18 +132,26 @@ class CommentumClient {
   }) =>
       comments.createReply(parentId: parentId, content: content);
 
+  /// Fetches a single active comment or reply by [commentId].
+  Future<Comment> getComment({required String commentId}) =>
+      comments.getComment(commentId: commentId);
+
   /// Retrieves a paginated list of root comments for [mediaId].
   Future<CommentumResponse> listComments({
     required String mediaId,
+    String? mediaProvider,
     int limit = 20,
     String? cursor,
     int? episodeNumber,
+    CommentumSort? sort,
   }) =>
       comments.listComments(
         mediaId: mediaId,
+        mediaProvider: mediaProvider,
         limit: limit,
         cursor: cursor,
         episodeNumber: episodeNumber,
+        sort: sort,
       );
 
   /// Retrieves a paginated list of replies under [rootId].
@@ -145,12 +160,14 @@ class CommentumClient {
     String? parentId,
     int limit = 20,
     String? cursor,
+    CommentumSort? sort,
   }) =>
       comments.listReplies(
         rootId: rootId,
         parentId: parentId,
         limit: limit,
         cursor: cursor,
+        sort: sort,
       );
 
   /// Updates the text content of a comment.
